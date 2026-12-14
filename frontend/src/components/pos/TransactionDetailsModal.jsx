@@ -1,8 +1,9 @@
-import { useId, useLayoutEffect, useRef } from 'react'
+import { useId, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Receipt, X } from 'lucide-react'
 import { orderTypeLabel, paymentStatusFor } from '../../services/transactionAPI'
 import { formatSessionDateTime } from '../../services/sessionAnalytics'
+import HistoricalReceiptModal from './HistoricalReceiptModal'
 
 const amount = value => value == null || value === '' || !Number.isFinite(Number(value)) ? 'Not recorded'
   : Number(value).toLocaleString('en-PH', { style: 'currency', currency: 'PHP' })
@@ -10,6 +11,7 @@ const recordedDate = value => value && Number.isFinite(new Date(value).getTime()
 
 export default function TransactionDetailsModal({ order, refunds = [], historyError, onClose }) {
   const id = useId(), overlay = useRef(null), panel = useRef(null), close = useRef(null)
+  const [showReceipt, setShowReceipt] = useState(false)
   const unpaid = paymentStatusFor(order) === 'UNPAID'
   const items = Array.isArray(order.cart) ? order.cart.filter(item => item && typeof item === 'object') : []
   const refunded = refunds.reduce((sum, refund) => sum + (Number(refund.refund_amount) || 0), 0)
@@ -43,7 +45,7 @@ export default function TransactionDetailsModal({ order, refunds = [], historyEr
     }
   }, [onClose])
 
-  return createPortal(<div ref={overlay} className="modal-overlay transaction-details-overlay" onClick={event => { if (event.target === event.currentTarget) onClose() }}>
+  return createPortal(<><div ref={overlay} className="modal-overlay transaction-details-overlay" onClick={event => { if (event.target === event.currentTarget) onClose() }}>
     <section ref={panel} className="modal-content card transaction-details-dialog" role="dialog" aria-modal="true" aria-labelledby={`${id}-title`} tabIndex={-1}>
       <header className="modal-header">
         <h3 id={`${id}-title`}><Receipt size={20} aria-hidden="true" />Transaction Details</h3>
@@ -88,7 +90,7 @@ export default function TransactionDetailsModal({ order, refunds = [], historyEr
             </li>)}</ul>}
           </section>}
       </div>
-      <footer className="modal-footer"><button type="button" className="btn btn-secondary" onClick={onClose}>Close</button></footer>
+      <footer className="modal-footer"><button type="button" className="btn btn-primary" onClick={() => setShowReceipt(true)}>Print Receipt</button><button type="button" className="btn btn-secondary" onClick={onClose}>Close</button></footer>
     </section>
-  </div>, document.body)
+  </div>{showReceipt && <HistoricalReceiptModal order={order} onClose={() => setShowReceipt(false)} />}</>, document.body)
 }
